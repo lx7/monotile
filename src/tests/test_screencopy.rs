@@ -569,11 +569,8 @@ fn cursor_session_enter_and_position() {
     // Simulate pointer motion to trigger cursor enter + position
     let ptr = f.mt.state.seat.get_pointer().unwrap();
     let pos = ptr.current_location();
-    let output = &f.mt.state.seat_mon().output;
     let hotspot = f.mt.state.cursor.hotspot;
-    f.mt.state
-        .screencopy
-        .update_cursor(Some(pos), hotspot, output);
+    f.mt.state.screencopy.update_cursor(pos, hotspot);
     f.mt.state.flush_clients();
     f.roundtrip(c);
 
@@ -611,11 +608,8 @@ fn cursor_session_hotspot() {
 
     let ptr = f.mt.state.seat.get_pointer().unwrap();
     let pos = ptr.current_location();
-    let output = &f.mt.state.seat_mon().output;
     let hotspot = f.mt.state.cursor.hotspot;
-    f.mt.state
-        .screencopy
-        .update_cursor(Some(pos), hotspot, output);
+    f.mt.state.screencopy.update_cursor(pos, hotspot);
     f.mt.state.flush_clients();
     f.roundtrip(c);
 

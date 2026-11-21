@@ -191,7 +191,7 @@ impl DrmState {
 
         let refresh = Self::refresh_duration(&surface.output);
         let ptr = state.seat.get_pointer().unwrap();
-        let pos = ptr.current_location();
+        let pos = ptr.current_location() - surface.output.current_location().to_f64();
         let mut elems = state.cursor.elements(&mut self.renderer, pos);
         let cursor_count = elems.len();
         let locked = state.locked();

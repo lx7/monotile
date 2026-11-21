@@ -107,6 +107,7 @@ pub fn init(
                         None,
                     );
                     let output = monotile.backend.winit().output.clone();
+                    monotile.state.monitors.arrange_outputs();
                     layer_map_for_output(&output).arrange();
                     monotile.recompute_layout(&output);
                 }

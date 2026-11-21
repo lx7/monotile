@@ -89,6 +89,7 @@ struct ClientData {
     keyboard: Option<wl_keyboard::WlKeyboard>,
     keyboard_focus: Option<wl_surface::WlSurface>,
     pointer_focus: Option<wl_surface::WlSurface>,
+    pointer_position: Option<(f64, f64)>,
     layer_shell: Option<ZwlrLayerShellV1>,
     layers: Vec<LayerState>,
     windows: Vec<WindowState>,
@@ -306,6 +307,7 @@ impl Client {
             keyboard: None,
             keyboard_focus: None,
             pointer_focus: None,
+            pointer_position: None,
             layer_shell: None,
             layers: Vec::new(),
             windows: Vec::new(),
@@ -596,6 +598,10 @@ impl Client {
 
     pub fn pointer_focus(&self) -> Option<&wl_surface::WlSurface> {
         self.data.pointer_focus.as_ref()
+    }
+
+    pub fn pointer_position(&self) -> Option<(f64, f64)> {
+        self.data.pointer_position
     }
 
     pub fn keyboard_focus(&self) -> Option<&wl_surface::WlSurface> {
@@ -1794,9 +1800,27 @@ impl Dispatch<wl_pointer::WlPointer, ()> for ClientData {
     ) {
         match event {
             wl_pointer::Event::Button { serial, .. } => state.pointer_serial = serial,
-            wl_pointer::Event::Enter { surface, .. } => state.pointer_focus = Some(surface),
-            wl_pointer::Event::Leave { .. } => state.pointer_focus = None,
-            wl_pointer::Event::Motion { .. } => state.pointer_motions += 1,
+            wl_pointer::Event::Enter {
+                surface,
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                state.pointer_focus = Some(surface);
+                state.pointer_position = Some((surface_x, surface_y));
+            }
+            wl_pointer::Event::Leave { .. } => {
+                state.pointer_focus = None;
+                state.pointer_position = None;
+            }
+            wl_pointer::Event::Motion {
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                state.pointer_motions += 1;
+                state.pointer_position = Some((surface_x, surface_y));
+            }
             _ => {}
         }
     }

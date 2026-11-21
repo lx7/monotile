@@ -16,6 +16,7 @@ use wayland_protocols::ext::session_lock::v1::client::{
 use smithay::utils::Transform;
 
 use super::{Fixture, test_outputs::set_output_state};
+use crate::config::Config;
 
 pub(super) struct LockClient {
     lock_manager: Option<ExtSessionLockManagerV1>,
@@ -480,7 +481,20 @@ fn lock_surface_enters_its_output() {
 
 #[test]
 fn lock_surface_receives_the_pointer_position() {
-    let mut f = Fixture::new();
+    pointer_positions_reach_the_lock_surface(Fixture::new());
+}
+
+#[test]
+fn lock_surface_on_an_output_with_a_position_receives_the_pointer_position() {
+    let config = r#"(
+        seats: {"seat0": ()},
+        outputs: [(match: (name: Some("test")), pos: Some((500, 300)))],
+    )"#;
+    let config = Config::parse(config).expect("config");
+    pointer_positions_reach_the_lock_surface(Fixture::with_config(config));
+}
+
+fn pointer_positions_reach_the_lock_surface(mut f: Fixture) {
     let output = f.mt.state.monitors[0].output.clone();
 
     let (conn, mut queue, mut client) = connect_lock_client(&mut f);

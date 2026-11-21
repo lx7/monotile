@@ -16,7 +16,10 @@ use smithay::{
     },
 };
 
-use crate::config::{self, ModeConfig};
+use crate::{
+    config::{self, ModeConfig},
+    render::SurfaceUnder,
+};
 
 use super::{Tag, Views, WindowId, Windows};
 
@@ -112,6 +115,7 @@ impl MonitorSettings {
 #[derive(Debug)]
 pub struct Monitor {
     pub output: Output,
+    pub geometry: Rectangle<f64, Logical>,
     pub global: GlobalId,
     pub settings: MonitorSettings,
     pub tags: Vec<Tag>,
@@ -137,6 +141,7 @@ impl Monitor {
         let views = Views::new(view);
         Self {
             output,
+            geometry: Rectangle::default(),
             global,
             settings,
             tags,
@@ -268,7 +273,12 @@ impl Monitor {
 }
 
 #[derive(Debug, Default, Deref, DerefMut)]
-pub struct Monitors(IndexMap<Output, Monitor>);
+pub struct Monitors {
+    #[deref]
+    #[deref_mut]
+    map: IndexMap<Output, Monitor>,
+    bounds: Rectangle<i32, Logical>,
+}
 
 impl Monitors {
     pub fn add(&mut self, mon: Monitor) {
@@ -282,25 +292,35 @@ impl Monitors {
         Some(mon)
     }
 
-    pub fn arrange_outputs(&self) {
+    pub fn bounds(&self) -> Rectangle<i32, Logical> {
+        self.bounds
+    }
+
+    pub fn arrange_outputs(&mut self) {
         let width = |mon: &Monitor| mon.output.geometry().size.w;
         let configured_right_edge = |mon: &Monitor| Some(mon.settings.pos?.x + width(mon));
         let right_edges = self.values().filter_map(configured_right_edge);
         let mut next_x = right_edges.max().unwrap_or(0);
 
-        for mon in self.values() {
+        for mon in self.values_mut() {
+            let size = mon.output.geometry().size;
             let pos = match mon.settings.pos {
                 Some(pos) => pos,
                 None => {
                     let pos = Point::new(next_x, 0);
-                    next_x += width(mon);
+                    next_x += size.w;
                     pos
                 }
             };
             if mon.output.current_location() != pos {
                 mon.output.change_current_state(None, None, None, Some(pos));
             }
+            mon.geometry = Rectangle::new(pos, size).to_f64();
         }
+
+        let rects = self.values().map(|mon| mon.geometry);
+        let bounds = rects.reduce(Rectangle::merge).unwrap_or_default();
+        self.bounds = bounds.to_i32_round();
     }
 
     pub fn fallback_output(&self) -> Option<&Output> {
@@ -309,6 +329,41 @@ impl Monitors {
 
     pub fn output_named(&self, name: &str) -> Option<&Output> {
         self.keys().find(|o| o.name() == name)
+    }
+
+    fn monitor_at(&self, pos: Point<f64, Logical>) -> Option<&Monitor> {
+        self.values().find(|mon| mon.geometry.contains(pos))
+    }
+
+    pub fn output_at(&self, pos: Point<f64, Logical>) -> Option<&Output> {
+        Some(&self.monitor_at(pos)?.output)
+    }
+
+    pub fn surface_under(
+        &self,
+        ws: &Windows,
+        pos: Point<f64, Logical>,
+        locked: bool,
+    ) -> SurfaceUnder {
+        let Some(mon) = self.monitor_at(pos) else {
+            return SurfaceUnder::default();
+        };
+        let origin = mon.geometry.loc;
+        let mut under = mon.surface_under(ws, pos - origin, locked);
+        if let Some((_, surface_loc)) = &mut under.surface {
+            *surface_loc += origin;
+        }
+        under
+    }
+
+    pub fn clamp(&self, from: Point<f64, Logical>, to: Point<f64, Logical>) -> Point<f64, Logical> {
+        if self.monitor_at(to).is_some() {
+            return to;
+        }
+        let Some(mon) = self.monitor_at(from).or(self.values().next()) else {
+            return to;
+        };
+        clamp_inside(to, mon.geometry)
     }
 
     pub fn window_rect(&self, ws: &Windows, id: WindowId) -> Option<Rectangle<i32, Logical>> {
@@ -369,6 +424,18 @@ impl Monitors {
         mon.output.enter_tree(root);
         Some(&mon.output)
     }
+}
+
+pub fn clamp_inside(
+    pos: Point<f64, Logical>,
+    rect: Rectangle<f64, Logical>,
+) -> Point<f64, Logical> {
+    let far = rect.loc + rect.size;
+    // exclude edge at max x / y
+    Point::new(
+        pos.x.max(rect.loc.x).min(far.x.next_down()),
+        pos.y.max(rect.loc.y).min(far.y.next_down()),
+    )
 }
 
 #[cfg(test)]

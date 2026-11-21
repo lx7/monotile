@@ -23,6 +23,7 @@ fn summary(outputs: &[OutputState]) -> Vec<(&str, (i32, i32))> {
 pub(super) fn set_output_state(f: &mut Fixture, transform: Transform, scale: f64) -> Output {
     let output = f.mt.state.seat.active_output();
     output.change_current_state(None, Some(transform), Some(Scale::Fractional(scale)), None);
+    f.mt.state.monitors.arrange_outputs();
     layer_map_for_output(&output).arrange();
     f.mt.recompute_layout(&output);
     output
@@ -71,10 +72,7 @@ fn pointer_is_clamped_to_a_rotated_output() {
     assert!((999.0..1000.0).contains(&location.y), "y is {}", location.y);
 }
 
-#[test]
-fn cursor_capture_position_on_a_rotated_output() {
-    let mut f = Fixture::new();
-    set_output_state(&mut f, Transform::_90, 1.0);
+pub(super) fn cursor_capture_client(f: &mut Fixture) -> (usize, impl Sized + use<>) {
     let c = f.add_client();
     f.roundtrip(c);
     let source = f.client(c).create_output_capture_source().expect("source");
@@ -82,10 +80,18 @@ fn cursor_capture_position_on_a_rotated_output() {
         .client(c)
         .create_cursor_session(&source)
         .expect("cursor session");
-    let _capture_session = f
+    let capture_session = f
         .client(c)
         .cursor_session_get_capture_session(&cursor_session);
     f.roundtrip(c);
+    (c, (cursor_session, capture_session))
+}
+
+#[test]
+fn cursor_capture_position_on_a_rotated_output() {
+    let mut f = Fixture::new();
+    set_output_state(&mut f, Transform::_90, 1.0);
+    let (c, _sessions) = cursor_capture_client(&mut f);
 
     f.absolute_motion((100.0, 50.0).into());
     f.mt.state.flush_clients();

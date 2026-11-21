@@ -13,6 +13,7 @@ mod test_pointer_confine;
 mod test_pointer_edge;
 mod test_pointer_focus;
 mod test_pointer_lock;
+mod test_pointer_space;
 mod test_popup_grab;
 mod test_popup_stacking;
 mod test_relative_pointer;

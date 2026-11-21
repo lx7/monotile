@@ -51,11 +51,14 @@ impl CompositorHandler for Monotile {
             .or_else(|| self.on_unmapped_commit(&root))
             .or_else(|| self.on_layer_commit(&root))
             .or_else(|| self.on_lock_commit(&root))
-            .or_else(|| self.on_cursor_commit(&root))
         {
             Some((output, true)) => self.recompute_layout(&output),
             Some((output, false)) => self.backend.schedule_render(&output),
-            None => {}
+            None => {
+                if self.state.cursor.on_commit(&root) {
+                    self.backend.schedule_render_all();
+                }
+            }
         }
     }
 }
@@ -177,14 +180,6 @@ impl Monotile {
     fn on_lock_commit(&mut self, root: &WlSurface) -> Option<(Output, bool)> {
         let output = self.state.monitors.on_lock_commit(root)?;
         Some((output.clone(), false))
-    }
-
-    fn on_cursor_commit(&mut self, root: &WlSurface) -> Option<(Output, bool)> {
-        if self.state.cursor.on_commit(root) {
-            Some((self.state.seat.pointer_output(), false))
-        } else {
-            None
-        }
     }
 }
 

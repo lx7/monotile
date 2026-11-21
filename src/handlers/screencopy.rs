@@ -9,7 +9,7 @@ use smithay::{
         DisplayHandle,
         protocol::{wl_pointer::WlPointer, wl_shm},
     },
-    utils::{Buffer as BufferCoords, Logical, Physical, Point, Scale, Size, Transform},
+    utils::{Buffer as BufferCoords, Logical, Physical, Point, Rectangle, Scale, Size, Transform},
     wayland::{
         foreign_toplevel_list::ForeignToplevelHandle,
         image_capture_source::{
@@ -28,7 +28,7 @@ use tracing::warn;
 use crate::{
     Monotile,
     render::MonotileElement,
-    shell::{OutputExt, SeatExt, WindowId, Windows},
+    shell::{OutputExt, WindowId, Windows},
     state::State,
 };
 
@@ -150,26 +150,23 @@ impl ScreencopyState {
         self.sessions.iter().any(|s| s.output == weak)
     }
 
-    pub fn update_cursor(
-        &self,
-        pos: Option<Point<f64, Logical>>,
-        hotspot: Point<i32, Logical>,
-        output: &Output,
-    ) {
-        if self.cursor_sessions.is_empty() {
-            return;
-        }
-        let weak = output.downgrade();
-        let scale = output.current_scale().fractional_scale();
-        let transform = output.current_transform();
-        let output_size = output.geometry().size.to_f64();
-        let buf_pos = pos.map(|p| p.to_buffer(scale, transform, &output_size).to_i32_round());
+    pub fn update_cursor(&self, pos: Point<f64, Logical>, hotspot: Point<i32, Logical>) {
         let buf_hotspot: Point<i32, BufferCoords> = (hotspot.x, hotspot.y).into();
         for cs in &self.cursor_sessions {
-            if cs.output == weak {
-                cs.session.set_cursor_pos(buf_pos);
-                cs.session.set_cursor_hotspot(buf_hotspot);
-            }
+            let Some(output) = cs.output.upgrade() else {
+                continue;
+            };
+            let pos = pos - output.current_location().to_f64();
+            let size = output.geometry().size.to_f64();
+            let buf_pos = if Rectangle::from_size(size).contains(pos) {
+                let scale = output.current_scale().fractional_scale();
+                let transform = output.current_transform();
+                Some(pos.to_buffer(scale, transform, &size).to_i32_round())
+            } else {
+                None
+            };
+            cs.session.set_cursor_pos(buf_pos);
+            cs.session.set_cursor_hotspot(buf_hotspot);
         }
     }
 }
@@ -452,13 +449,15 @@ pub fn capture_frame(
                     we.window.render_elements(renderer, loc, scale, 1.0);
                 if s.session.draw_cursor() {
                     let ptr_pos = state.seat.get_pointer().unwrap().current_location();
-                    let mon = &state.monitors[&state.seat.pointer_output()];
-                    let under = mon.surface_under(&state.windows, ptr_pos, locked);
+                    let monitors = &state.monitors;
+                    let under = monitors.surface_under(&state.windows, ptr_pos, locked);
+                    let mon = &monitors[&we.output];
                     let shown = mon.views.front().stack(&state.windows);
                     if under.window == Some(id)
                         && let Some(element) = shown.iter().find(|e| e.id == id)
                     {
-                        let local_pos = ptr_pos - element.rect.loc.to_f64();
+                        let origin = mon.geometry.loc + element.rect.loc.to_f64();
+                        let local_pos = ptr_pos - origin;
                         elems.splice(0..0, state.cursor.elements(renderer, local_pos));
                     }
                 }

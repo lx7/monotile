@@ -12,7 +12,7 @@ use smithay::{
     wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint},
 };
 
-use super::OutputExt;
+use super::{OutputExt, monitor::clamp_inside};
 use crate::Monotile;
 
 struct ActiveOutput(RefCell<Output>);
@@ -25,23 +25,14 @@ pub trait SeatExt {
     fn set_active_output(&self, output: &Output);
     fn set_popup_grab(&self, grab: PopupGrab<Monotile>);
     fn take_popup_grab(&self) -> Option<PopupGrab<Monotile>>;
-    fn pointer_destination(
+    fn confined_position(
         &self,
-        delta: Point<f64, Logical>,
+        pos: Point<f64, Logical>,
         under: Option<&(WlSurface, Point<f64, Logical>)>,
     ) -> Point<f64, Logical>;
-    fn pointer_confinement(
-        &self,
-        under: Option<&(WlSurface, Point<f64, Logical>)>,
-    ) -> Option<Rectangle<f64, Logical>>;
     fn pointer_locked(&self, under: Option<&(WlSurface, Point<f64, Logical>)>) -> bool;
     fn activate_pointer_constraint(&self, under: Option<&(WlSurface, Point<f64, Logical>)>);
     fn deactivate_pointer_constraint(&self);
-
-    // TODO multi-seat: resolve via the pointer's position instead
-    fn pointer_output(&self) -> Output {
-        self.active_output()
-    }
 
     fn exclusive_layer(&self) -> Option<WlSurface> {
         self.active_output().exclusive_layer()
@@ -74,25 +65,15 @@ impl SeatExt for Seat<Monotile> {
         self.user_data().get::<ActivePopupGrab>()?.0.take()
     }
 
-    fn pointer_destination(
+    fn confined_position(
         &self,
-        delta: Point<f64, Logical>,
+        pos: Point<f64, Logical>,
         under: Option<&(WlSurface, Point<f64, Logical>)>,
     ) -> Point<f64, Logical> {
-        let pos = self.get_pointer().unwrap().current_location() + delta;
-        let pos = clamp_inside(pos, self.pointer_output().geometry().to_f64());
-        match self.pointer_confinement(under) {
-            Some(rect) => clamp_inside(pos, rect),
-            None => pos,
-        }
-    }
-
-    fn pointer_confinement(
-        &self,
-        under: Option<&(WlSurface, Point<f64, Logical>)>,
-    ) -> Option<Rectangle<f64, Logical>> {
         let pointer = self.get_pointer().unwrap();
-        let (surface, surface_loc) = under?;
+        let Some((surface, surface_loc)) = under else {
+            return pos;
+        };
         let confined = with_pointer_constraint(surface, &pointer, |constraint| {
             let Some(constraint) = constraint else {
                 return false;
@@ -103,10 +84,13 @@ impl SeatExt for Seat<Monotile> {
             }
         });
         if !confined {
-            return None;
+            return pos;
         }
-        let size = with_renderer_surface_state(surface, |state| state.surface_size())??;
-        Some(Rectangle::new(*surface_loc, size.to_f64()))
+        let size = with_renderer_surface_state(surface, |state| state.surface_size());
+        let Some(size) = size.flatten() else {
+            return pos;
+        };
+        clamp_inside(pos, Rectangle::new(*surface_loc, size.to_f64()))
     }
 
     fn pointer_locked(&self, under: Option<&(WlSurface, Point<f64, Logical>)>) -> bool {
@@ -158,13 +142,4 @@ impl SeatExt for Seat<Monotile> {
             }
         })
     }
-}
-
-fn clamp_inside(pos: Point<f64, Logical>, rect: Rectangle<f64, Logical>) -> Point<f64, Logical> {
-    let far = rect.loc + rect.size;
-    // exclude edge at max x / y
-    Point::new(
-        pos.x.max(rect.loc.x).min(far.x.next_down()),
-        pos.y.max(rect.loc.y).min(far.y.next_down()),
-    )
 }

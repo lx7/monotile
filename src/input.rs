@@ -7,7 +7,7 @@ use crate::{
     config::{Action, Config, Mods},
     grabs::{MoveSurfaceGrab, ResizeSurfaceGrab},
     handlers::Devices,
-    shell::{OutputExt, SeatExt, WindowId},
+    shell::{SeatExt, WindowId},
     spawn::spawn,
 };
 use smithay::{
@@ -185,8 +185,6 @@ impl Monotile {
 
                 pointer.axis(self, frame);
                 pointer.frame(self);
-                self.backend
-                    .schedule_render(&self.state.seat.pointer_output());
             }
             InputEvent::GesturePinchBegin { event, .. } => {
                 pointer.gesture_pinch_begin(
@@ -252,7 +250,8 @@ impl Monotile {
         serial: Serial,
     ) {
         let pointer = self.state.seat.get_pointer().unwrap();
-        let under = self.state.surface_under(pointer.current_location());
+        let location = pointer.current_location();
+        let under = self.state.surface_under(location);
 
         pointer.relative_motion(
             self,
@@ -268,10 +267,12 @@ impl Monotile {
             return;
         }
 
+        let pos = location + event.delta();
+        let pos = self.state.monitors.clamp(location, pos);
         let pos = self
             .state
             .seat
-            .pointer_destination(event.delta(), under.surface.as_ref());
+            .confined_position(pos, under.surface.as_ref());
         let under = self.state.surface_under(pos);
 
         pointer.motion(
@@ -297,8 +298,8 @@ impl Monotile {
         serial: Serial,
     ) {
         let pointer = self.state.seat.get_pointer().unwrap();
-        let geo = self.state.seat.pointer_output().geometry();
-        let pos = event.position_transformed(geo.size) + geo.loc.to_f64();
+        let bounds = self.state.monitors.bounds();
+        let pos = event.position_transformed(bounds.size) + bounds.loc.to_f64();
         let under = self.state.surface_under(pos);
 
         self.state.seat.deactivate_pointer_constraint();
@@ -319,7 +320,6 @@ impl Monotile {
 
     fn pointer_moved(&mut self, pos: Point<f64, Logical>, window: Option<WindowId>) {
         let pointer = self.state.seat.get_pointer().unwrap();
-        let output = self.state.seat.pointer_output();
 
         if !pointer.is_grabbed()
             && self.state.config.seats["seat0"].focus_follows_cursor
@@ -332,11 +332,9 @@ impl Monotile {
         // TODO: get cursor from seat when multi-seat is implemented
         if !self.state.locked() {
             let hotspot = self.state.cursor.hotspot;
-            self.state
-                .screencopy
-                .update_cursor(Some(pos), hotspot, &output);
+            self.state.screencopy.update_cursor(pos, hotspot);
         }
-        self.backend.schedule_render(&output);
+        self.backend.schedule_render_all();
     }
 
     pub fn handle_action(&mut self, action: Action, output: &Output) {
@@ -423,7 +421,9 @@ impl Monotile {
             Action::Move => self.start_move_grab(btn, pos, serial),
             Action::Resize => self.start_resize_grab(btn, pos, serial),
             other => {
-                let output = self.state.seat.pointer_output();
+                let Some(output) = self.state.monitors.output_at(pos).cloned() else {
+                    return;
+                };
                 self.handle_action(other, &output);
             }
         }
@@ -468,7 +468,8 @@ impl Monotile {
         let geo = we.float_geo;
         let output = we.output.clone();
         self.state.cursor.override_icon = Some(CursorIcon::SeResize);
-        let corner = (geo.loc + geo.size - Point::new(2, 2)).to_f64();
+        let corner = geo.loc + geo.size - Point::new(2, 2) + output.current_location();
+        let corner = corner.to_f64();
         let ptr = self.state.seat.get_pointer().unwrap();
         ptr.set_location(corner);
         let start = GrabStartData {

@@ -451,10 +451,9 @@ impl State {
         Some(output)
     }
 
-    // TODO: update or remove for multi-seat
     pub fn surface_under(&self, pos: Point<f64, Logical>) -> SurfaceUnder {
-        let mon = &self.monitors[&self.seat.pointer_output()];
-        mon.surface_under(&self.windows, pos, self.locked())
+        self.monitors
+            .surface_under(&self.windows, pos, self.locked())
     }
 
     pub fn insert_client(&mut self, stream: UnixStream) {

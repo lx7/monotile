@@ -70,8 +70,7 @@ impl SeatHandler for Monotile {
             return;
         }
         self.state.cursor.status = image;
-        self.backend
-            .schedule_render(&self.state.seat.pointer_output());
+        self.backend.schedule_render_all();
     }
 
     fn led_state_changed(&mut self, seat: &Seat<Self>, led_state: LedState) {
@@ -128,8 +127,7 @@ impl DndGrabHandler for Monotile {
         _location: Point<f64, Logical>,
     ) {
         self.state.cursor.clear_dnd_icon();
-        self.backend
-            .schedule_render(&self.state.seat.pointer_output());
+        self.backend.schedule_render_all();
     }
 }
 

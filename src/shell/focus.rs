@@ -61,10 +61,11 @@ impl Monotile {
 
         // if none of the above, focus window
         if let Some(id) = id {
-            self.state.seat_mon_mut().tag_mut().promote(id);
             if let Some(we) = self.state.windows.get_mut(id) {
                 we.set_focused(true);
+                self.state.seat.set_active_output(&we.output);
             }
+            self.state.seat_mon_mut().tag_mut().promote(id);
             self.state.windows.focused = id.into();
         }
 
@@ -84,9 +85,10 @@ impl Monotile {
     }
 
     pub(crate) fn warp_cursor(&mut self, id: WindowId) {
-        let Some(rect) = self.state.monitors.window_rect(&self.state.windows, id) else {
+        let Some(mut rect) = self.state.monitors.window_rect(&self.state.windows, id) else {
             return;
         };
+        rect.loc += self.state.windows[id].output.current_location();
         let pointer = self.state.seat.get_pointer().unwrap();
         if rect.to_f64().contains(pointer.current_location()) {
             return;
