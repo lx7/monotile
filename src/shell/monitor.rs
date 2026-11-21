@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+use derive_more::{Deref, DerefMut};
 use indexmap::IndexMap;
 use smithay::{
     desktop::{
@@ -233,40 +234,55 @@ impl Monitor {
             .copied()
             .collect()
     }
+
+    pub fn update_rules(&mut self, config: &config::Config) {
+        let props = self.output.physical_properties();
+        let settings = MonitorSettings::resolve(
+            &config.outputs,
+            &self.output.name(),
+            &props.make,
+            &props.model,
+            &props.serial_number,
+        );
+        // move windows from removed tags to the last remaining tag
+        let new_len = settings.tags.len();
+        if new_len < self.tags.len() {
+            let mut orphaned = Vec::new();
+            for tag in &self.tags[new_len..] {
+                orphaned.extend_from_slice(&tag.focus_stack);
+            }
+            self.tags.truncate(new_len);
+            let dest = new_len - 1;
+            for id in orphaned {
+                self.tags[dest].add(id);
+            }
+        }
+        self.tags.resize_with(new_len, Tag::default);
+        self.active_tag = self.active_tag.min(new_len - 1);
+        self.prev_tag = self.prev_tag.min(new_len - 1);
+        self.settings = settings;
+        for tag in &mut self.tags {
+            tag.layout.config = config.layout.clone();
+        }
+    }
 }
 
-pub type Monitors = IndexMap<Output, Monitor>;
+#[derive(Debug, Default, Deref, DerefMut)]
+pub struct Monitors(IndexMap<Output, Monitor>);
 
-pub trait MonitorsExt {
-    fn add(&mut self, mon: Monitor);
-    fn remove_output(&mut self, output: &Output) -> Option<Monitor>;
-    fn arrange_outputs(&self);
-    fn fallback_output(&self) -> Option<&Output>;
-    fn output_named(&self, name: &str) -> Option<&Output>;
-    fn window_rect(&self, ws: &Windows, id: WindowId) -> Option<Rectangle<i32, Logical>>;
-    fn surface_location<'a>(
-        &'a self,
-        ws: &'a Windows,
-        surface: &WlSurface,
-    ) -> Option<(&'a Output, Point<i32, Logical>)>;
-    fn contains_window(&self, id: WindowId) -> bool;
-    fn shows_window(&self, id: WindowId) -> bool;
-    fn update_rules(&mut self, config: &config::Config);
-}
-
-impl MonitorsExt for Monitors {
-    fn add(&mut self, mon: Monitor) {
+impl Monitors {
+    pub fn add(&mut self, mon: Monitor) {
         self.insert(mon.output.clone(), mon);
         self.arrange_outputs();
     }
 
-    fn remove_output(&mut self, output: &Output) -> Option<Monitor> {
+    pub fn remove(&mut self, output: &Output) -> Option<Monitor> {
         let mon = self.shift_remove(output)?;
         self.arrange_outputs();
         Some(mon)
     }
 
-    fn arrange_outputs(&self) {
+    pub fn arrange_outputs(&self) {
         let width = |mon: &Monitor| mon.output.geometry().size.w;
         let configured_right_edge = |mon: &Monitor| Some(mon.settings.pos?.x + width(mon));
         let right_edges = self.values().filter_map(configured_right_edge);
@@ -287,21 +303,21 @@ impl MonitorsExt for Monitors {
         }
     }
 
-    fn fallback_output(&self) -> Option<&Output> {
+    pub fn fallback_output(&self) -> Option<&Output> {
         self.keys().next()
     }
 
-    fn output_named(&self, name: &str) -> Option<&Output> {
+    pub fn output_named(&self, name: &str) -> Option<&Output> {
         self.keys().find(|o| o.name() == name)
     }
 
-    fn window_rect(&self, ws: &Windows, id: WindowId) -> Option<Rectangle<i32, Logical>> {
+    pub fn window_rect(&self, ws: &Windows, id: WindowId) -> Option<Rectangle<i32, Logical>> {
         let newest = self.values().filter_map(|mon| mon.views.back());
         let mut elements = newest.flat_map(|view| view.stack(ws));
         elements.find(|e| e.id == id).map(|e| e.rect)
     }
 
-    fn surface_location<'a>(
+    pub fn surface_location<'a>(
         &'a self,
         ws: &'a Windows,
         surface: &WlSurface,
@@ -321,45 +337,18 @@ impl MonitorsExt for Monitors {
         }
     }
 
-    fn contains_window(&self, id: WindowId) -> bool {
+    pub fn contains_window(&self, id: WindowId) -> bool {
         self.values()
             .any(|m| m.views.iter().any(|v| v.contains(id)))
     }
 
-    fn shows_window(&self, id: WindowId) -> bool {
+    pub fn shows_window(&self, id: WindowId) -> bool {
         self.values().any(|m| m.views.front().contains(id))
     }
 
-    fn update_rules(&mut self, config: &config::Config) {
+    pub fn update_rules(&mut self, config: &config::Config) {
         for mon in self.values_mut() {
-            let props = mon.output.physical_properties();
-            let s = MonitorSettings::resolve(
-                &config.outputs,
-                &mon.output.name(),
-                &props.make,
-                &props.model,
-                &props.serial_number,
-            );
-            // move windows from removed tags to the last remaining tag
-            let new_len = s.tags.len();
-            if new_len < mon.tags.len() {
-                let mut orphaned = Vec::new();
-                for tag in &mon.tags[new_len..] {
-                    orphaned.extend_from_slice(&tag.focus_stack);
-                }
-                mon.tags.truncate(new_len);
-                let dest = new_len - 1;
-                for id in orphaned {
-                    mon.tags[dest].add(id);
-                }
-            }
-            mon.tags.resize_with(new_len, Tag::default);
-            mon.active_tag = mon.active_tag.min(new_len - 1);
-            mon.prev_tag = mon.prev_tag.min(new_len - 1);
-            mon.settings = s;
-            for tag in &mut mon.tags {
-                tag.layout.config = config.layout.clone();
-            }
+            mon.update_rules(config);
         }
     }
 }

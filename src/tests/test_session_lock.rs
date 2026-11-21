@@ -16,7 +16,6 @@ use wayland_protocols::ext::session_lock::v1::client::{
 use smithay::utils::Transform;
 
 use super::{Fixture, test_outputs::set_output_state};
-use crate::shell::MonitorsExt;
 
 pub(super) struct LockClient {
     lock_manager: Option<ExtSessionLockManagerV1>,

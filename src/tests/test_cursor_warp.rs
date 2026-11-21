@@ -3,7 +3,7 @@ use smithay::utils::{Logical, Point};
 use super::Fixture;
 use crate::{
     config::{Action, Config},
-    shell::{MonitorsExt, WindowId},
+    shell::WindowId,
 };
 
 fn warp_enabled() -> Config {

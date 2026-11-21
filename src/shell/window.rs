@@ -29,7 +29,7 @@ use crate::{
     render::{RenderStep, SurfaceUnder},
 };
 
-use super::{Monitors, MonitorsExt, OutputExt};
+use super::{Monitors, OutputExt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WindowId(pub(super) usize);

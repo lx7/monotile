@@ -7,10 +7,7 @@ use super::{
     Fixture,
     test_pointer_lock::{client, open_two_windows, window_center, window_rect},
 };
-use crate::{
-    config::{Action, Config, Rel},
-    shell::MonitorsExt,
-};
+use crate::config::{Action, Config, Rel};
 
 fn open_window(f: &mut Fixture, c: usize) -> usize {
     let w = f.client_mut(c).create_window();

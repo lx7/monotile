@@ -6,7 +6,6 @@ use super::client::{
     CaptureFrameEvent, CaptureSessionEvent, CursorSessionEvent, ForeignToplevelEvent,
 };
 use super::test_pointer_lock::{client, open_two_windows};
-use crate::shell::MonitorsExt;
 
 // ── Helpers ────────────────────────────────────────
 

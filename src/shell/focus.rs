@@ -6,7 +6,7 @@ use smithay::{
     utils::{Logical, Point, SERIAL_COUNTER},
 };
 
-use super::{MonitorsExt, SeatExt, WindowId};
+use super::{SeatExt, WindowId};
 use crate::Monotile;
 
 impl Monotile {

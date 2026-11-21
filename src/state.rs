@@ -69,8 +69,8 @@ use crate::{
     ipc::IpcState,
     render::{SurfaceUnder, cursor::CursorManager},
     shell::{
-        Monitor, MonitorSettings, Monitors, MonitorsExt, OutputExt, SeatExt, Unmapped,
-        WindowElement, WindowId, Windows,
+        Monitor, MonitorSettings, Monitors, OutputExt, SeatExt, Unmapped, WindowElement, WindowId,
+        Windows,
     },
     spawn::notify,
 };
@@ -377,7 +377,7 @@ impl State {
         self.screencopy.remove_output(output);
         self.ipc.remove_output(output);
 
-        let Some(dead) = self.monitors.remove_output(output) else {
+        let Some(dead) = self.monitors.remove(output) else {
             return;
         };
         // clean up layer surfaces on this output

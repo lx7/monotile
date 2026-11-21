@@ -51,7 +51,7 @@ use crate::{
     Monotile,
     handlers::screencopy,
     render::Shaders,
-    shell::{MonitorSettings, Monitors, MonitorsExt},
+    shell::{MonitorSettings, Monitors},
     state::State,
 };
 

@@ -10,10 +10,7 @@ use super::{
     Fixture,
     client::{ConstraintEvent, RelativeMotionEvent},
 };
-use crate::{
-    config::{Action, Config, Rel},
-    shell::MonitorsExt,
-};
+use crate::config::{Action, Config, Rel};
 
 pub(super) fn client(f: &mut Fixture) -> usize {
     let c = f.add_client();

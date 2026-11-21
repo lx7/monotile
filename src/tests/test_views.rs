@@ -3,7 +3,7 @@ use smithay::utils::Rectangle;
 use super::Fixture;
 use crate::{
     config::{Action, Config},
-    shell::{MonitorsExt, SeatExt, View},
+    shell::{SeatExt, View},
 };
 
 fn open_window(f: &mut Fixture, c: usize) -> usize {

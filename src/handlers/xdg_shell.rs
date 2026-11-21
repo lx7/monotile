@@ -2,7 +2,7 @@
 
 use crate::{
     Monotile,
-    shell::{MonitorsExt, OutputExt, SeatExt, ToplevelSurfaceExt, Unmapped},
+    shell::{OutputExt, SeatExt, ToplevelSurfaceExt, Unmapped},
 };
 
 use smithay::{
