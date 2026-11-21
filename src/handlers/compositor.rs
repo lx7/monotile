@@ -175,12 +175,7 @@ impl Monotile {
     }
 
     fn on_lock_commit(&mut self, root: &WlSurface) -> Option<(Output, bool)> {
-        let (output, _) = self.state.monitors.iter().find(|(_, m)| {
-            m.lock_surface
-                .as_ref()
-                .is_some_and(|ls| ls.wl_surface() == root)
-        })?;
-        output.enter_tree(root);
+        let output = self.state.monitors.on_lock_commit(root)?;
         Some((output.clone(), false))
     }
 

@@ -150,13 +150,7 @@ impl Monotile {
     }
 
     fn unblock_ready_views(&mut self) {
-        let clients: Vec<Client> = self
-            .state
-            .monitors
-            .values()
-            .filter_map(|m| m.views.get(1))
-            .flat_map(|v| v.blocker.ready_clients())
-            .collect();
+        let clients: Vec<Client> = self.state.monitors.ready_clients().collect();
         let dh = self.state.display_handle.clone();
         for client in clients {
             if let Some(data) = client.get_data::<ClientState>() {

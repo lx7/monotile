@@ -23,9 +23,7 @@ impl SessionLockHandler for Monotile {
             }
             info!("lock client died, allowing new lock client");
             self.state.pending_lock = None;
-            for mon in self.state.monitors.values_mut() {
-                mon.lock_surface = None;
-            }
+            self.state.monitors.clear_lock_surfaces();
         }
 
         self.state.active_lock = Some(locker.ext_session_lock().clone());
@@ -45,9 +43,7 @@ impl SessionLockHandler for Monotile {
 
     fn unlock(&mut self) {
         self.state.active_lock = None;
-        for mon in self.state.monitors.values_mut() {
-            mon.lock_surface = None;
-        }
+        self.state.monitors.clear_lock_surfaces();
         self.update_focus();
         info!("session unlocked");
         self.backend.schedule_render_all();

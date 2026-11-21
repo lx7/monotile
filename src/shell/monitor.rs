@@ -8,7 +8,7 @@ use smithay::{
         utils::{bbox_from_surface_tree, output_update},
     },
     output::{Output, Scale},
-    reexports::wayland_server::{backend::GlobalId, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::{Client, backend::GlobalId, protocol::wl_surface::WlSurface},
     utils::{Logical, Point, Rectangle, Size, Transform},
     wayland::{
         session_lock::LockSurface,
@@ -350,6 +350,24 @@ impl Monitors {
         for mon in self.values_mut() {
             mon.update_rules(config);
         }
+    }
+
+    pub fn ready_clients(&self) -> impl Iterator<Item = Client> + '_ {
+        self.values().flat_map(|mon| mon.views.ready_clients())
+    }
+
+    pub fn clear_lock_surfaces(&mut self) {
+        for mon in self.values_mut() {
+            mon.lock_surface = None;
+        }
+    }
+
+    pub fn on_lock_commit(&self, root: &WlSurface) -> Option<&Output> {
+        let mon = self
+            .values()
+            .find(|mon| mon.lock_surface.as_ref().map(LockSurface::wl_surface) == Some(root))?;
+        mon.output.enter_tree(root);
+        Some(&mon.output)
     }
 }
 

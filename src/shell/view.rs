@@ -3,7 +3,10 @@
 use std::collections::VecDeque;
 
 use derive_more::{Deref, DerefMut};
-use smithay::utils::{Logical, Point, Rectangle};
+use smithay::{
+    reexports::wayland_server::Client,
+    utils::{Logical, Point, Rectangle},
+};
 
 use crate::render::SurfaceUnder;
 
@@ -27,6 +30,11 @@ impl Views {
             self.pop_front();
         }
         self.len() != before
+    }
+
+    pub fn ready_clients(&self) -> impl Iterator<Item = Client> + '_ {
+        let next = self.get(1).into_iter();
+        next.flat_map(|view| view.blocker.ready_clients())
     }
 }
 
