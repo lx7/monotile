@@ -89,16 +89,13 @@ impl Monotile {
             return;
         };
         rect.loc += self.state.windows[id].output.current_location();
+        let rect = rect.to_f64();
         let pointer = self.state.seat.get_pointer().unwrap();
-        if rect.to_f64().contains(pointer.current_location()) {
+        if rect.contains(pointer.current_location()) {
             return;
         }
 
-        let center: Point<f64, Logical> = (
-            rect.loc.x as f64 + rect.size.w as f64 / 2.0,
-            rect.loc.y as f64 + rect.size.h as f64 / 2.0,
-        )
-            .into();
+        let center = rect.loc + rect.size.to_point().downscale(2.0);
         self.send_pointer_motion(center);
     }
 
