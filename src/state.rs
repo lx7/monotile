@@ -388,14 +388,11 @@ impl State {
 
         self.confirm_lock(output);
 
-        if self.seat.active_output() == *output
-            && let Some(fallback) = self.monitors.fallback_output()
-        {
-            self.seat.set_active_output(&fallback.clone());
-        }
-
-        // migrate windows to the fallback monitor
         if let Some(dest) = self.monitors.fallback_output().cloned() {
+            if self.seat.active_output() == *output {
+                self.seat.set_active_output(&dest);
+            }
+            // migrate windows to the fallback monitor
             for p in self
                 .unmapped
                 .values_mut()
