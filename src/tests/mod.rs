@@ -2,6 +2,7 @@ mod client;
 mod fixture;
 mod input;
 mod ipc_client_protocol;
+mod test_active_output;
 mod test_cursor_warp;
 mod test_dnd;
 mod test_dwl_ipc;

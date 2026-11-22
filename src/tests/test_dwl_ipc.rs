@@ -423,6 +423,19 @@ fn bar_on_second_output(f: &mut Fixture) -> usize {
 }
 
 #[test]
+fn output_becomes_active_when_the_pointer_enters_it() {
+    let mut f = two_outputs(Config::new());
+    let c = bar_on_second_output(&mut f);
+    f.client_mut(c).take_dwl_events();
+
+    f.absolute_motion((1500.0, 100.0).into());
+    f.roundtrip(c);
+
+    let events = f.client_mut(c).take_dwl_events();
+    assert!(events.contains(&DwlEvent::Active(1)), "got {events:?}");
+}
+
+#[test]
 fn set_tags_acts_on_the_output_of_the_request() {
     let mut f = two_outputs(Config::new());
     let c = bar_on_second_output(&mut f);

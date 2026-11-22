@@ -12,7 +12,7 @@ use smithay::{
     wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint},
 };
 
-use super::{OutputExt, monitor::clamp_inside};
+use super::monitor::clamp_inside;
 use crate::Monotile;
 
 struct ActiveOutput(RefCell<Output>);
@@ -25,10 +25,6 @@ pub trait SeatExt {
     fn set_active_output(&self, output: &Output);
     fn set_popup_grab(&self, grab: PopupGrab<Monotile>);
     fn take_popup_grab(&self) -> Option<PopupGrab<Monotile>>;
-
-    fn exclusive_layer(&self) -> Option<WlSurface> {
-        self.active_output().exclusive_layer()
-    }
 }
 
 pub trait PointerExt {

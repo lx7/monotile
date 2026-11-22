@@ -194,7 +194,7 @@ fn layer_surface_enters_its_output() {
     let c = client(&mut f);
     let ls = f
         .client_mut(c)
-        .create_layer_surface_on_output(Layer::Top, 1);
+        .create_layer_surface_on_output(Layer::Top, Some(1));
     f.client_mut(c).layer_commit(ls);
     f.roundtrip(c);
     f.client(c).layer_ack_and_commit_sized(ls, 1920, 30);
@@ -210,7 +210,7 @@ fn layer_popup_is_constrained_to_the_output_of_its_layer_surface() {
     let c = client(&mut f);
     let ls = f
         .client_mut(c)
-        .create_layer_surface_on_output(Layer::Top, 1);
+        .create_layer_surface_on_output(Layer::Top, Some(1));
     f.client_mut(c).layer_commit(ls);
     f.roundtrip(c);
     let output_width = 1920;

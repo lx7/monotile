@@ -331,6 +331,10 @@ impl Monitors {
         self.keys().find(|o| o.name() == name)
     }
 
+    pub fn exclusive_layer(&self) -> Option<WlSurface> {
+        self.keys().find_map(|output| output.exclusive_layer())
+    }
+
     fn monitor_at(&self, pos: Point<f64, Logical>) -> Option<&Monitor> {
         self.values().find(|mon| mon.geometry.contains(pos))
     }

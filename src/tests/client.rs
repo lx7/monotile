@@ -723,22 +723,21 @@ impl Client {
     }
 
     pub fn create_layer_surface_on(&mut self, layer: zwlr_layer_shell_v1::Layer) -> usize {
-        self.create_layer_surface_on_output(layer, 0)
+        self.create_layer_surface_on_output(layer, Some(0))
     }
 
     pub fn create_layer_surface_on_output(
         &mut self,
         layer: zwlr_layer_shell_v1::Layer,
-        output: usize,
+        output: Option<usize>,
     ) -> usize {
         let qh = self.queue.handle();
         let comp = self.data.compositor.as_ref().unwrap();
         let shell = self.data.layer_shell.as_ref().unwrap();
-        let output = &self.data.outputs[output].wl_output;
+        let output = output.map(|idx| &self.data.outputs[idx].wl_output);
 
         let surface = comp.create_surface(&qh, ());
-        let ls =
-            shell.get_layer_surface(&surface, Some(output), layer, "test".to_string(), &qh, ());
+        let ls = shell.get_layer_surface(&surface, output, layer, "test".to_string(), &qh, ());
         ls.set_size(0, 30);
         ls.set_anchor(
             zwlr_layer_surface_v1::Anchor::Top

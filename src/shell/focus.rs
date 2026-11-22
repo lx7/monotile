@@ -15,6 +15,19 @@ impl Monotile {
         self.refresh_pointer_focus();
     }
 
+    pub fn activate_output_at(&mut self, pos: Point<f64, Logical>) {
+        // TODO: move to seat
+        let Some(output) = self.state.monitors.output_at(pos) else {
+            return;
+        };
+        if self.state.seat.active_output() == *output {
+            return;
+        }
+        self.state.seat.set_active_output(output);
+        self.update_focus();
+        self.backend.schedule_render_all();
+    }
+
     pub fn refresh_pointer_focus(&mut self) {
         let location = self.state.seat.get_pointer().unwrap().current_location();
         self.send_pointer_motion(location);
@@ -40,7 +53,7 @@ impl Monotile {
         }
 
         // if exclusive layer exists, focus it
-        if let Some(surface) = self.state.seat.exclusive_layer() {
+        if let Some(surface) = self.state.monitors.exclusive_layer() {
             self.dismiss_popup_grab();
             if let Some(kb) = self.state.seat.get_keyboard() {
                 kb.set_focus(self, Some(surface), SERIAL_COUNTER.next_serial());

@@ -87,7 +87,7 @@ impl Monotile {
                                 if monotile.state.locked() {
                                     b.allow_when_locked
                                 } else {
-                                    monotile.state.seat.exclusive_layer().is_none()
+                                    monotile.state.monitors.exclusive_layer().is_none()
                                 }
                             });
 
@@ -115,19 +115,17 @@ impl Monotile {
                     && !pointer.is_grabbed()
                     && !self.state.locked()
                 {
+                    let location = pointer.current_location();
+                    self.activate_output_at(location);
+
                     let mods = Mods::from(&keyboard.modifier_state());
                     if let Some(bind) = self.state.config.binds.for_button(button, mods) {
-                        self.handle_mouse_action(
-                            bind.action.clone(),
-                            button,
-                            pointer.current_location(),
-                            serial,
-                        );
+                        self.handle_mouse_action(bind.action.clone(), button, location, serial);
                         return;
                     }
 
                     // raise window and focus
-                    let under = self.state.surface_under(pointer.current_location());
+                    let under = self.state.surface_under(location);
                     if let Some(id) = under.window {
                         let output = self.state.windows[id].output.clone();
                         self.state.monitors[&output].tag_mut().raise(id);
@@ -316,12 +314,12 @@ impl Monotile {
     fn pointer_moved(&mut self, pos: Point<f64, Logical>, window: Option<WindowId>) {
         let pointer = self.state.seat.get_pointer().unwrap();
 
-        if !pointer.is_grabbed()
-            && self.state.config.seats["seat0"].focus_follows_cursor
-            && window.is_some()
-            && window != self.state.focused_window()
-        {
-            self.set_keyboard_focus(window);
+        if !pointer.is_grabbed() && self.state.config.seats["seat0"].focus_follows_cursor {
+            if window.is_some() && window != self.state.focused_window() {
+                self.set_keyboard_focus(window);
+            } else {
+                self.activate_output_at(pos);
+            }
         }
 
         // TODO: get cursor from seat when multi-seat is implemented
@@ -416,9 +414,7 @@ impl Monotile {
             Action::Move => self.start_move_grab(btn, pos, serial),
             Action::Resize => self.start_resize_grab(btn, pos, serial),
             other => {
-                let Some(output) = self.state.monitors.output_at(pos).cloned() else {
-                    return;
-                };
+                let output = self.state.seat.active_output();
                 self.handle_action(other, &output);
             }
         }
