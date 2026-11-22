@@ -7,7 +7,7 @@ use crate::{
     config::{Action, Config, Mods},
     grabs::{MoveSurfaceGrab, ResizeSurfaceGrab},
     handlers::Devices,
-    shell::{SeatExt, WindowId},
+    shell::{PointerExt, SeatExt, WindowId},
     spawn::spawn,
 };
 use smithay::{
@@ -262,17 +262,14 @@ impl Monotile {
                 time: event.time(),
             },
         );
-        if self.state.seat.pointer_locked(under.surface.as_ref()) {
+        if pointer.locked(under.surface.as_ref()) {
             pointer.frame(self);
             return;
         }
 
         let pos = location + event.delta();
         let pos = self.state.monitors.clamp(location, pos);
-        let pos = self
-            .state
-            .seat
-            .confined_position(pos, under.surface.as_ref());
+        let pos = pointer.confined_position(pos, under.surface.as_ref());
         let under = self.state.surface_under(pos);
 
         pointer.motion(
@@ -287,9 +284,7 @@ impl Monotile {
         pointer.frame(self);
 
         self.pointer_moved(pos, under.window);
-        self.state
-            .seat
-            .activate_pointer_constraint(under.surface.as_ref());
+        pointer.activate_constraint(under.surface.as_ref());
     }
 
     fn on_absolute_motion<I: InputBackend>(
@@ -302,7 +297,7 @@ impl Monotile {
         let pos = event.position_transformed(bounds.size) + bounds.loc.to_f64();
         let under = self.state.surface_under(pos);
 
-        self.state.seat.deactivate_pointer_constraint();
+        pointer.deactivate_constraint();
 
         pointer.motion(
             self,

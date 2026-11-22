@@ -12,7 +12,7 @@ mod xdg_shell;
 
 use std::cell::RefCell;
 
-use crate::{Monotile, shell::SeatExt};
+use crate::{Monotile, shell::PointerExt};
 use smithay::{
     backend::input::DeviceCapability,
     input::{
@@ -190,10 +190,7 @@ impl TabletSeatHandler for Monotile {
 
 impl PointerConstraintsHandler for Monotile {
     fn new_constraint(&mut self, _surface: &WlSurface, pointer: &PointerHandle<Self>) {
-        // TODO multi-seat: get seat for pointer
         let under = self.state.surface_under(pointer.current_location());
-        self.state
-            .seat
-            .activate_pointer_constraint(under.surface.as_ref());
+        pointer.activate_constraint(under.surface.as_ref());
     }
 }

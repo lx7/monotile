@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use smithay::{
     backend::renderer::utils::with_renderer_surface_state,
     desktop::PopupGrab,
-    input::Seat,
+    input::{Seat, pointer::PointerHandle},
     output::Output,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Rectangle},
@@ -25,18 +25,21 @@ pub trait SeatExt {
     fn set_active_output(&self, output: &Output);
     fn set_popup_grab(&self, grab: PopupGrab<Monotile>);
     fn take_popup_grab(&self) -> Option<PopupGrab<Monotile>>;
-    fn confined_position(
-        &self,
-        pos: Point<f64, Logical>,
-        under: Option<&(WlSurface, Point<f64, Logical>)>,
-    ) -> Point<f64, Logical>;
-    fn pointer_locked(&self, under: Option<&(WlSurface, Point<f64, Logical>)>) -> bool;
-    fn activate_pointer_constraint(&self, under: Option<&(WlSurface, Point<f64, Logical>)>);
-    fn deactivate_pointer_constraint(&self);
 
     fn exclusive_layer(&self) -> Option<WlSurface> {
         self.active_output().exclusive_layer()
     }
+}
+
+pub trait PointerExt {
+    fn confined_position(
+        &self,
+        pos: Point<f64, Logical>,
+        target: Option<&(WlSurface, Point<f64, Logical>)>,
+    ) -> Point<f64, Logical>;
+    fn locked(&self, target: Option<&(WlSurface, Point<f64, Logical>)>) -> bool;
+    fn activate_constraint(&self, target: Option<&(WlSurface, Point<f64, Logical>)>);
+    fn deactivate_constraint(&self);
 }
 
 impl SeatExt for Seat<Monotile> {
@@ -64,17 +67,18 @@ impl SeatExt for Seat<Monotile> {
     fn take_popup_grab(&self) -> Option<PopupGrab<Monotile>> {
         self.user_data().get::<ActivePopupGrab>()?.0.take()
     }
+}
 
+impl PointerExt for PointerHandle<Monotile> {
     fn confined_position(
         &self,
         pos: Point<f64, Logical>,
-        under: Option<&(WlSurface, Point<f64, Logical>)>,
+        target: Option<&(WlSurface, Point<f64, Logical>)>,
     ) -> Point<f64, Logical> {
-        let pointer = self.get_pointer().unwrap();
-        let Some((surface, surface_loc)) = under else {
+        let Some((surface, surface_loc)) = target else {
             return pos;
         };
-        let confined = with_pointer_constraint(surface, &pointer, |constraint| {
+        let confined = with_pointer_constraint(surface, self, |constraint| {
             let Some(constraint) = constraint else {
                 return false;
             };
@@ -93,12 +97,11 @@ impl SeatExt for Seat<Monotile> {
         clamp_inside(pos, Rectangle::new(*surface_loc, size.to_f64()))
     }
 
-    fn pointer_locked(&self, under: Option<&(WlSurface, Point<f64, Logical>)>) -> bool {
-        let pointer = self.get_pointer().unwrap();
-        let Some((surface, _)) = under else {
+    fn locked(&self, target: Option<&(WlSurface, Point<f64, Logical>)>) -> bool {
+        let Some((surface, _)) = target else {
             return false;
         };
-        with_pointer_constraint(surface, &pointer, |constraint| {
+        with_pointer_constraint(surface, self, |constraint| {
             let Some(constraint) = constraint else {
                 return false;
             };
@@ -109,16 +112,15 @@ impl SeatExt for Seat<Monotile> {
         })
     }
 
-    fn activate_pointer_constraint(&self, under: Option<&(WlSurface, Point<f64, Logical>)>) {
-        let pointer = self.get_pointer().unwrap();
-        let Some((surface, surface_loc)) = under else {
+    fn activate_constraint(&self, target: Option<&(WlSurface, Point<f64, Logical>)>) {
+        let Some((surface, surface_loc)) = target else {
             return;
         };
-        if pointer.current_focus().as_ref() != Some(surface) {
+        if self.current_focus().as_ref() != Some(surface) {
             return;
         }
-        let pos = (pointer.current_location() - *surface_loc).to_i32_floor();
-        with_pointer_constraint(surface, &pointer, |constraint| {
+        let pos = (self.current_location() - *surface_loc).to_i32_floor();
+        with_pointer_constraint(surface, self, |constraint| {
             let Some(constraint) = constraint else {
                 return;
             };
@@ -131,12 +133,11 @@ impl SeatExt for Seat<Monotile> {
         })
     }
 
-    fn deactivate_pointer_constraint(&self) {
-        let pointer = self.get_pointer().unwrap();
-        let Some(surface) = pointer.current_focus() else {
+    fn deactivate_constraint(&self) {
+        let Some(surface) = self.current_focus() else {
             return;
         };
-        with_pointer_constraint(&surface, &pointer, |constraint| {
+        with_pointer_constraint(&surface, self, |constraint| {
             if let Some(constraint) = constraint {
                 constraint.deactivate();
             }
