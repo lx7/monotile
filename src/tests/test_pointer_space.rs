@@ -41,7 +41,7 @@ fn click(f: &mut Fixture) {
     f.left_button(ButtonState::Released);
 }
 
-fn floating_window(f: &mut Fixture, c: usize) -> (usize, WindowId) {
+pub(super) fn floating_window(f: &mut Fixture, c: usize) -> (usize, WindowId) {
     let w = open_window(f, c);
     f.action(Action::ToggleFloat);
     f.roundtrip(c);

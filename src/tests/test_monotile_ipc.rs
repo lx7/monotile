@@ -1,6 +1,6 @@
 use super::Fixture;
 use super::client::IpcEvent;
-use super::ipc_client_protocol::monotile::zmonotile_seat_control_v1::Position;
+use super::ipc_client_protocol::monotile::zmonotile_seat_control_v1::{Direction, Position};
 use crate::config::Action;
 use crate::shell::SeatExt;
 
@@ -559,6 +559,22 @@ fn seat_control_toggle_fullscreen() {
         )),
         "should be fullscreen, got {events:?}"
     );
+}
+
+// ── Control: output operations ──────────────────────
+
+#[test]
+fn seat_control_focus_output() {
+    let mut f = Fixture::new();
+    f.add_output("second", (1920, 1080));
+    let c = f.add_client();
+    f.client_mut(c).bind_seat_control();
+    f.roundtrip(c);
+
+    f.client(c).seat_control().focus_output(Direction::Right);
+    control_roundtrip(&mut f, c);
+
+    assert_eq!(f.mt.state.seat.active_output().name(), "second");
 }
 
 // ── Control: layout operations ──────────────────────

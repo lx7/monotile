@@ -6,6 +6,7 @@ mod test_active_output;
 mod test_cursor_warp;
 mod test_dnd;
 mod test_dwl_ipc;
+mod test_focus_output;
 mod test_foreign_toplevel;
 mod test_layer_shell;
 mod test_monotile_ipc;

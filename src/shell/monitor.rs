@@ -17,7 +17,7 @@ use smithay::{
 };
 
 use crate::{
-    config::{self, ModeConfig},
+    config::{self, Direction, ModeConfig},
     render::SurfaceUnder,
 };
 
@@ -329,6 +329,33 @@ impl Monitors {
 
     pub fn output_named(&self, name: &str) -> Option<&Output> {
         self.keys().find(|o| o.name() == name)
+    }
+
+    pub fn neighbour(&self, output: &Output, direction: Direction) -> Option<&Monitor> {
+        use Direction::*;
+        let from = self.get(output)?.geometry;
+        let from_far = from.loc + from.size;
+        let offset = |mon: &&Monitor| {
+            let far = mon.geometry.loc + mon.geometry.size;
+            match direction {
+                Left => from_far.x - far.x,
+                Right => mon.geometry.loc.x - from.loc.x,
+                Up => from_far.y - far.y,
+                Down => mon.geometry.loc.y - from.loc.y,
+            }
+        };
+        let in_band = |mon: &&Monitor| {
+            let loc = mon.geometry.loc;
+            let far = loc + mon.geometry.size;
+            match direction {
+                Left | Right => loc.y < from_far.y && far.y > from.loc.y,
+                Up | Down => loc.x < from_far.x && far.x > from.loc.x,
+            }
+        };
+        let candidates = self
+            .values()
+            .filter(|mon| offset(mon) > 0.0 && in_band(mon));
+        candidates.min_by(|a, b| offset(a).total_cmp(&offset(b)))
     }
 
     pub fn exclusive_layer(&self) -> Option<WlSurface> {

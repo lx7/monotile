@@ -436,6 +436,25 @@ fn output_becomes_active_when_the_pointer_enters_it() {
 }
 
 #[test]
+fn active_output_is_reported_while_an_exclusive_layer_has_the_keyboard() {
+    let mut f = two_outputs(Config::new());
+    let c = bar_on_second_output(&mut f);
+    let ls = f.client_mut(c).create_layer_surface();
+    f.client_mut(c).layer_exclusive_keyboard(ls);
+    f.client_mut(c).layer_commit(ls);
+    f.client_mut(c).layer_attach_and_commit(ls);
+    f.dispatch();
+    f.roundtrip(c);
+    f.client_mut(c).take_dwl_events();
+
+    f.absolute_motion((1500.0, 100.0).into());
+    f.roundtrip(c);
+
+    let events = f.client_mut(c).take_dwl_events();
+    assert!(events.contains(&DwlEvent::Active(1)), "got {events:?}");
+}
+
+#[test]
 fn set_tags_acts_on_the_output_of_the_request() {
     let mut f = two_outputs(Config::new());
     let c = bar_on_second_output(&mut f);

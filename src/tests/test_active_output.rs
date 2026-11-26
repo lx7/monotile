@@ -23,7 +23,7 @@ fn pointer_to_the_second_output(f: &mut Fixture) {
     f.absolute_motion((1500.0, 100.0).into());
 }
 
-fn active_output(f: &Fixture) -> String {
+pub(super) fn active_output(f: &Fixture) -> String {
     f.mt.state.seat.active_output().name()
 }
 

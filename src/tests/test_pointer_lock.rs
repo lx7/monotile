@@ -76,7 +76,7 @@ fn relative_motion_to(f: &mut Fixture, target: Point<f64, Logical>) {
     f.relative_motion(target - pointer_location(f));
 }
 
-fn locked_window(f: &mut Fixture, c: usize, lifetime: Lifetime) -> usize {
+pub(super) fn locked_window(f: &mut Fixture, c: usize, lifetime: Lifetime) -> usize {
     let w = open_window(f, c);
     f.absolute_motion(window_center(f, c, w));
     f.client_mut(c).lock_pointer(w, None, lifetime);

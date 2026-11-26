@@ -3,11 +3,12 @@
 use smithay::{
     backend::input::InputTime,
     input::pointer::MotionEvent,
+    output::Output,
     utils::{Logical, Point, SERIAL_COUNTER},
 };
 
 use super::{PointerExt, SeatExt, WindowId};
-use crate::Monotile;
+use crate::{Monotile, config::Direction};
 
 impl Monotile {
     pub fn update_focus(&mut self) {
@@ -24,8 +25,21 @@ impl Monotile {
             return;
         }
         self.state.seat.set_active_output(output);
+        self.state.ipc.dirty = true;
         self.update_focus();
         self.backend.schedule_render_all();
+    }
+
+    pub fn focus_output(&mut self, from: &Output, direction: Direction) {
+        if self.state.seat.get_pointer().unwrap().is_grabbed() {
+            return;
+        }
+        let Some(target) = self.state.monitors.neighbour(from, direction) else {
+            return;
+        };
+        let center = target.geometry.loc + target.geometry.size.to_point().downscale(2.0);
+        self.send_pointer_motion(center);
+        self.activate_output_at(center);
     }
 
     pub fn refresh_pointer_focus(&mut self) {

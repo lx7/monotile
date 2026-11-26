@@ -355,8 +355,9 @@ impl Monotile {
             PowerOff => self.backend.set_all_outputs_power(false),
             PowerOn => self.backend.set_all_outputs_power(true),
 
-            // TODO: implement multi-monitor
-            FocusOutput(_) | SendToOutput(_) => {}
+            // output actions
+            FocusOutput(direction) => self.focus_output(output, direction),
+            SendToOutput(_) => {}
 
             // focused-window actions
             Close => {
