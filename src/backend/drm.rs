@@ -506,8 +506,9 @@ pub fn init(
         card_node.dev_path().unwrap_or_default().display(),
     );
 
+    let card_path = card_node.dev_path().ok_or("no device path for DRM node")?;
     let fd = session.open(
-        &card_node.dev_path().expect("no device path"),
+        &card_path,
         OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
     )?;
     let fd = DrmDeviceFd::new(DeviceFd::from(fd));
