@@ -68,25 +68,31 @@ pub struct CursorManager {
 }
 
 impl CursorManager {
-    pub fn new(scale: f32) -> Self {
-        let name = std::env::var("XCURSOR_THEME").unwrap_or("default".into());
-        let size = std::env::var("XCURSOR_SIZE").unwrap_or("24".into());
-        let size = size.parse().unwrap_or(24);
-
-        let theme = CursorTheme::load(&name);
+    pub fn new(scale: f32, theme: &str, size: u32) -> Self {
         let mut cursor_manager = Self {
             status: CursorImageStatus::default_named(),
             override_icon: None,
             dnd_icon: None,
             scale,
             hotspot: Point::default(),
-            theme,
+            theme: CursorTheme::load(theme),
             size,
             cache: HashMap::new(),
         };
+        cursor_manager.load_default_icon(theme);
+        cursor_manager
+    }
 
-        if !cursor_manager.load_icon(CursorIcon::Default) {
-            warn!("failed to load xcursor theme, using fallback");
+    pub fn set_theme(&mut self, theme: &str, size: u32) {
+        self.theme = CursorTheme::load(theme);
+        self.size = size;
+        self.cache.clear();
+        self.load_default_icon(theme);
+    }
+
+    fn load_default_icon(&mut self, theme: &str) {
+        if !self.load_icon(CursorIcon::Default) {
+            warn!("failed to load xcursor theme {theme}, using fallback");
             let buffer = MemoryRenderBuffer::from_slice(
                 FALLBACK_CURSOR_DATA,
                 Fourcc::Argb8888,
@@ -95,7 +101,7 @@ impl CursorManager {
                 Transform::Normal,
                 None,
             );
-            cursor_manager.cache.insert(
+            self.cache.insert(
                 "default".to_string(),
                 Cursor {
                     buffer,
@@ -103,7 +109,6 @@ impl CursorManager {
                 },
             );
         }
-        cursor_manager
     }
 
     fn load_icon(&mut self, icon: CursorIcon) -> bool {

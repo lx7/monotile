@@ -186,6 +186,10 @@ impl Monotile {
             );
         }
 
+        self.state
+            .cursor
+            .set_theme(&seat_conf.cursor_theme, seat_conf.cursor_size);
+
         self.state.config = config;
         self.state.windows.update_rules(&self.state.config.windows);
         self.state.monitors.update_rules(&self.state.config);
@@ -292,7 +296,8 @@ impl State {
         PointerConstraintsState::new::<Monotile>(&dh);
         RelativePointerManagerState::new::<Monotile>(&dh);
         let cursor_shape_state = CursorShapeManagerState::new::<Monotile>(&dh);
-        let cursor = CursorManager::new(1.0);
+        let seat_conf = &config.seats["seat0"];
+        let cursor = CursorManager::new(1.0, &seat_conf.cursor_theme, seat_conf.cursor_size);
         let screencopy = ScreencopyState::new(&dh);
         let foreign_toplevel = ForeignToplevelState::new(&dh);
         let xdg_activation_state = XdgActivationState::new::<Monotile>(&dh);

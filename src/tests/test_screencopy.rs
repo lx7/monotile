@@ -1,6 +1,8 @@
 use smithay::utils::{Logical, Point, Rectangle};
 use wayland_client::protocol::wl_shm;
 
+use crate::config::Config;
+
 use super::Fixture;
 use super::client::{
     CaptureFrameEvent, CaptureSessionEvent, CursorSessionEvent, ForeignToplevelEvent,
@@ -547,6 +549,27 @@ fn cursor_session_receives_constraints() {
     let events = f.client_mut(c).take_capture_session_events();
     let (width, height) = assert_valid_constraint_batch(&events);
     assert_eq!(width, height, "cursor buffer should be square");
+}
+
+#[test]
+fn cursor_session_uses_configured_cursor_size() {
+    let config = Config::parse(r#"(seats: {"seat0": (cursor_size: 32)})"#).expect("config");
+    let mut f = Fixture::with_config(config);
+    let c = f.add_client();
+    f.roundtrip(c);
+
+    let source = f.client(c).create_output_capture_source().expect("source");
+    let cursor_session = f
+        .client(c)
+        .create_cursor_session(&source)
+        .expect("cursor session");
+    let _capture_session = f
+        .client(c)
+        .cursor_session_get_capture_session(&cursor_session);
+    f.roundtrip(c);
+
+    let events = f.client_mut(c).take_capture_session_events();
+    assert_eq!(assert_valid_constraint_batch(&events), (32, 32));
 }
 
 #[test]

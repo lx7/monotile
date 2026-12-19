@@ -33,6 +33,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::env::set_var("WAYLAND_DISPLAY", &monotile.state.socket);
         std::env::set_var("XDG_SESSION_TYPE", "wayland");
         std::env::set_var("XDG_CURRENT_DESKTOP", "monotile");
+
+        let seat_conf = &monotile.state.config.seats["seat0"];
+        std::env::set_var("XCURSOR_THEME", &seat_conf.cursor_theme);
+        std::env::set_var("XCURSOR_SIZE", seat_conf.cursor_size.to_string());
     }
 
     let autostart_pgid = spawn::autostart(args.autostart);
