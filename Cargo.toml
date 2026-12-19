@@ -7,6 +7,9 @@ description = "A small and light tiling Wayland compositor in Rust"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/lx7/monotile"
 
+[patch.crates-io]
+drm = { git = "https://github.com/lx7/drm-rs", branch = "openbsd-node-names-0.14" }
+
 [dependencies]
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
