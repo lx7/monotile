@@ -165,6 +165,8 @@ impl XdgDecorationHandler for Monotile {
     fn unset_mode(&mut self, toplevel: ToplevelSurface) {
         Self::set_server_side_decoration(&toplevel, true);
     }
+
+    fn decoration_destroyed(&mut self, _toplevel: ToplevelSurface) {}
 }
 
 // force server-side decorations (for GTK/Qt apps)
