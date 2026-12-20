@@ -55,6 +55,19 @@ nix develop
 cargo build --release
 ```
 
+### OpenBSD
+```sh
+pkg_add rust libudev-openbsd seatd libinput-openbsd libdisplay-info
+doas rcctl enable seatd
+doas rcctl start seatd
+cargo build --release
+```
+
+Optionally, start monotile with `dbus-run-session monotile` to give clients a session bus (e.g. for notify-send and portals).
+
+Input devices can be configured with wsconsctl, their settings in config.ron
+do not apply on OpenBSD. 
+
 
 ### Arch Linux
 
@@ -85,11 +98,11 @@ cargo build --release
 
 ## Configuration
 
+On first run, monotile creates a default config if none exists. Edit it to customize keybindings, layout, appearance, and input devices.
+
 Configuration files are in `$XDG_CONFIG_HOME/monotile/`:
 - `config.ron`: Rule-based configuration
 - `autostart.sh`: Commands to run on startup
-
-On first run, monotile creates a default config if none exists. Edit it to customize keybindings, layout, appearance, and input devices.
 
 Custom paths can be specified: `monotile [-c <config>] [-s <autostart>]`
 
