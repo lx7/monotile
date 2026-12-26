@@ -68,6 +68,7 @@ Optionally, start monotile with `dbus-run-session monotile` to give clients a se
 Input devices can be configured with wsconsctl, their settings in config.ron
 do not apply on OpenBSD. 
 
+monotile uses the GPU for compositing on OpenBSD, but libEGL in base is still built without Wayland platform support. This means that Wayland clients like Firefox can't themselves use GPU acceleration. To build a libEGL with wayland support enabled, see [openbsd-wayland-egl](https://github.com/lx7/openbsd-wayland-egl).
 
 ### Arch Linux
 
