@@ -120,7 +120,6 @@
               rustfmt
               clippy
               rust-analyzer
-              cargo-llvm-cov
               pkg-config
             ];
 
@@ -133,8 +132,6 @@
 
             shellHook = ''
               export SHELL="${pkgs.bashInteractive}/bin/bash"
-              export LLVM_COV="${pkgs.rustc.llvmPackages.llvm}/bin/llvm-cov"
-              export LLVM_PROFDATA="${pkgs.rustc.llvmPackages.llvm}/bin/llvm-profdata"
               git config core.hooksPath .githooks
             '';
           };
